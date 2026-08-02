@@ -52,7 +52,7 @@ env var of the same name, then to the value in `.env`, if not passed explicitly.
 scripts/create_user.sh <username> [DATABASE_URL]
 ```
 
-Prompts for a password (hidden input), hashes it with argon2, and stores it in `users`.
+Prompts for a password (hidden input), hashes it with argon2, and stores it in `admin_users`.
 Same `DATABASE_URL` fallback as above.
 
 ## API reference

@@ -47,6 +47,6 @@ fi
 
 PASSWORD_HASH="$(cargo run --quiet --example hash_password -- "$PASSWORD")"
 
-run_psql "INSERT INTO users (username, password_hash) VALUES ('${USERNAME//\'/\'\'}', '${PASSWORD_HASH}');"
+run_psql "INSERT INTO admin_users (username, password_hash) VALUES ('${USERNAME//\'/\'\'}', '${PASSWORD_HASH}');"
 
 echo "User '${USERNAME}' created. Log in via POST /auth/login."

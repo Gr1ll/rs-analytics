@@ -49,7 +49,7 @@ pub async fn login(
     Json(req): Json<LoginRequest>,
 ) -> Result<Json<LoginResponse>, StatusCode> {
     let row: Option<(Uuid, String)> =
-        sqlx::query_as("SELECT id, password_hash FROM users WHERE username = $1")
+        sqlx::query_as("SELECT id, password_hash FROM admin_users WHERE username = $1")
             .bind(&req.username)
             .fetch_optional(&state.pool)
             .await

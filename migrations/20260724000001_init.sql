@@ -21,10 +21,14 @@ CREATE TABLE api_keys (
     revoked_at TIMESTAMPTZ
 );
 
--- Users: authorize the query API / admin UI (POST /auth/login)
-CREATE TABLE users (
+-- Admin users: authorize the query API / admin UI (POST /auth/login)
+CREATE TABLE admin_users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+ALTER TABLE events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE api_keys ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
