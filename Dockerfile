@@ -1,11 +1,11 @@
-FROM rust:1.95-bookworm AS builder
+FROM rust:1.100-trixie AS builder
 WORKDIR /app
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY migrations ./migrations
 RUN cargo build --release
 
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 WORKDIR /app
 COPY --from=builder /app/target/release/rs-analytics /usr/local/bin/rs-analytics
 COPY .env .

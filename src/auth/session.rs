@@ -1,4 +1,4 @@
-use argon2::password_hash::PasswordHash;
+use argon2::password_hash::phc::PasswordHash;
 use argon2::{Argon2, PasswordVerifier};
 use axum::{
     Json,
@@ -39,7 +39,7 @@ pub fn create_jwt(secret: &str, user_id: Uuid) -> anyhow::Result<String> {
     let token = encode(
         &Header::default(),
         &claims,
-        &EncodingKey::from_secret(secret.as_bytes()),
+        &EncodingKey::from_secret(secret.as_bytes())?,
     )?;
     Ok(token)
 }
@@ -81,12 +81,10 @@ pub async fn require_session(
         .and_then(|v| v.strip_prefix("Bearer "))
         .ok_or(StatusCode::UNAUTHORIZED)?;
 
-    let data = decode::<Claims>(
-        token,
-        &DecodingKey::from_secret(state.jwt_secret.as_bytes()),
-        &Validation::default(),
-    )
-    .map_err(|_| StatusCode::UNAUTHORIZED)?;
+    let key = DecodingKey::from_secret(state.jwt_secret.as_bytes())
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let data = decode::<Claims>(token, &key, &Validation::default())
+        .map_err(|_| StatusCode::UNAUTHORIZED)?;
 
     request.extensions_mut().insert(data.claims);
     Ok(next.run(request).await)
