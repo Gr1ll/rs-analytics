@@ -3,7 +3,7 @@ use async_trait::async_trait;
 use chrono::Utc;
 use sqlx::PgPool;
 
-use crate::model::{Event, EventFilter, NewEvent};
+use crate::model::{Event, EventFilter, MAX_LIMIT, NewEvent};
 
 use super::Storage;
 
@@ -54,7 +54,7 @@ impl Storage for PostgresStorage {
         .bind(&filter.source)
         .bind(filter.from)
         .bind(filter.to)
-        .bind(filter.limit)
+        .bind(filter.limit.clamp(1, MAX_LIMIT))
         .fetch_all(&self.pool)
         .await?;
         Ok(rows)

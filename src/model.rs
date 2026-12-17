@@ -35,6 +35,8 @@ pub struct EventFilter {
     pub limit: i64,
 }
 
+pub const MAX_LIMIT: i64 = 1000;
+
 fn default_limit() -> i64 {
     100
 }

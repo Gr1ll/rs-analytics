@@ -23,13 +23,30 @@ cp .env.example .env
 cargo run
 ```
 
-`.env` variables:
+`.env` variables (real environment variables take precedence):
 
 | Variable       | Purpose                                                     |
 | -------------- | ----------------------------------------------------------- |
 | `DATABASE_URL` | Postgres connection string                                  |
 | `BIND_ADDR`    | address:port the server listens on (default `0.0.0.0:8080`) |
-| `JWT_SECRET`   | signing secret for session JWTs — use a long random value   |
+| `JWT_SECRET`   | signing secret for session JWTs, at least 32 bytes — generate with `openssl rand -hex 32`. The app refuses to start with a short or example value |
+| `TRUST_PROXY`  | `true` if the app is only reachable through a reverse proxy that sets `X-Forwarded-For` (default `false`). Used for login rate limiting |
+
+For a remote database, append `?sslmode=verify-full` to `DATABASE_URL` so the connection
+is encrypted and the server is verified. If the server uses a private CA, also add
+`&sslrootcert=/path/to/ca.pem`. The default mode silently falls back to plaintext if the
+server doesn't offer TLS. (`psql`, used by the scripts, needs `sslrootcert` in either case.)
+
+## Docker
+
+Secrets are not part of the image; pass them at runtime:
+
+```bash
+docker build -t rs-analytics .
+docker run --env-file .env -p 8080:8080 rs-analytics
+```
+
+`--env-file` takes values literally, so don't quote them in `.env`.
 
 Database migrations (`migrations/`) run automatically on startup via
 `sqlx::migrate!` (see `src/db.rs`) — no separate migration step needed.
@@ -89,6 +106,10 @@ curl -X POST http://localhost:8080/auth/login \
 
 The JWT is valid for 12 hours.
 
+Each client IP gets 10 login attempts per minute, after which the endpoint returns `429`
+with a `Retry-After` header. Behind a reverse proxy, set `TRUST_PROXY=true`; otherwise all
+clients share one limit.
+
 ### `GET /api/events` — query raw events
 
 Requires header `Authorization: Bearer <jwt>`.
@@ -99,12 +120,12 @@ curl http://localhost:8080/api/events \
 ```
 
 Optional query params (`EventFilter`): `event_type`, `source`, `from`, `to` (RFC3339
-datetimes), `limit` (default 100).
+datetimes), `limit` (default 100, clamped to 1–1000).
 
 ### `GET /api/analytics/summary` — pre-aggregated data
 
 Same auth and filters as `/api/events`, but returns an aggregated shape instead of raw
-rows:
+rows. Only the newest `limit` matching events are aggregated:
 
 ```bash
 curl http://localhost:8080/api/analytics/summary \
